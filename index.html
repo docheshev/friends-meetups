@@ -1,0 +1,471 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Встречи с друзьями</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#1F2438;
+    --ink-soft:#3A3F5C;
+    --paper:#F1ECDD;
+    --paper-dim:#E5DEC9;
+    --stamp-red:#B23A2E;
+    --mustard:#D9A441;
+    --line:#c9c0a4;
+    --ok-green:#4C6B4F;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--ink);
+    background-image:
+      radial-gradient(circle at 10% 10%, rgba(217,164,65,0.06), transparent 40%),
+      radial-gradient(circle at 90% 80%, rgba(178,58,46,0.08), transparent 45%);
+    min-height:100vh;
+    font-family:'Inter', sans-serif;
+    color:var(--ink);
+    padding:40px 16px 80px;
+  }
+  .wrap{
+    max-width:780px;
+    margin:0 auto;
+  }
+
+  /* Header: boarding-pass style */
+  .header{
+    background:var(--paper);
+    border-radius:4px;
+    padding:28px 32px;
+    position:relative;
+    box-shadow:0 20px 40px rgba(0,0,0,0.35);
+    overflow:hidden;
+  }
+  .header::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:6px;
+    background:repeating-linear-gradient(90deg, var(--stamp-red) 0 14px, var(--mustard) 14px 28px);
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.18em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin:6px 0 4px;
+  }
+  h1{
+    font-family:'Fraunces', serif;
+    font-weight:700;
+    font-size:clamp(28px, 5vw, 40px);
+    margin:0 0 6px;
+    letter-spacing:-0.01em;
+  }
+  .sub{
+    color:var(--ink-soft);
+    font-size:14.5px;
+    max-width:46ch;
+    line-height:1.5;
+  }
+  .count-badge{
+    position:absolute;
+    top:26px; right:30px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    text-align:right;
+    color:var(--ink-soft);
+    line-height:1.6;
+  }
+  .count-badge b{
+    display:block;
+    font-family:'Fraunces', serif;
+    font-size:26px;
+    color:var(--ink);
+  }
+
+  /* Add form */
+  .form-card{
+    background:var(--paper);
+    margin-top:16px;
+    border-radius:4px;
+    padding:22px 24px;
+    box-shadow:0 12px 24px rgba(0,0,0,0.28);
+  }
+  .form-title{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:14px;
+  }
+  .form-grid{
+    display:grid;
+    grid-template-columns: 1.3fr 1fr 0.9fr 1.3fr auto;
+    gap:10px;
+  }
+  @media (max-width:700px){
+    .form-grid{ grid-template-columns: 1fr 1fr; }
+    .form-grid .full{ grid-column: 1 / -1; }
+  }
+  .field label{
+    display:block;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    margin-bottom:5px;
+  }
+  .field input{
+    width:100%;
+    border:none;
+    border-bottom:1.5px solid var(--line);
+    background:transparent;
+    padding:6px 2px 8px;
+    font-family:'Inter', sans-serif;
+    font-size:14.5px;
+    color:var(--ink);
+    outline:none;
+  }
+  .field input:focus{
+    border-bottom-color:var(--stamp-red);
+  }
+  .add-btn{
+    align-self:end;
+    background:var(--ink);
+    color:var(--paper);
+    border:none;
+    border-radius:3px;
+    padding:10px 18px;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:12px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    cursor:pointer;
+    transition:transform .15s ease, background .15s ease;
+    white-space:nowrap;
+  }
+  .add-btn:hover{ background:var(--stamp-red); }
+  .add-btn:active{ transform:scale(0.96); }
+
+  /* Tickets list */
+  .list{
+    margin-top:22px;
+    display:flex;
+    flex-direction:column;
+    gap:14px;
+  }
+  .ticket{
+    display:grid;
+    grid-template-columns: 1fr 130px;
+    background:var(--paper);
+    border-radius:4px;
+    box-shadow:0 10px 22px rgba(0,0,0,0.25);
+    position:relative;
+    overflow:hidden;
+    opacity:0;
+    animation:riseIn .4s ease forwards;
+  }
+  @keyframes riseIn{
+    from{ opacity:0; transform:translateY(8px); }
+    to{ opacity:1; transform:translateY(0); }
+  }
+  .ticket.met{ background:var(--paper-dim); }
+
+  .t-info{
+    padding:18px 20px;
+    position:relative;
+  }
+  .t-name{
+    font-family:'Fraunces', serif;
+    font-weight:600;
+    font-size:20px;
+    margin:0 0 8px;
+  }
+  .t-row{
+    display:flex;
+    gap:8px;
+    align-items:baseline;
+    font-size:13.5px;
+    color:var(--ink-soft);
+    margin-bottom:3px;
+  }
+  .t-row .tag{
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10px;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--mustard);
+    min-width:56px;
+  }
+  .t-row .val{
+    font-family:'IBM Plex Mono', monospace;
+    color:var(--ink);
+  }
+  .del-btn{
+    position:absolute;
+    top:12px; right:14px;
+    background:none;
+    border:none;
+    color:var(--ink-soft);
+    font-size:16px;
+    cursor:pointer;
+    line-height:1;
+    opacity:0.5;
+    transition:opacity .15s;
+  }
+  .del-btn:hover{ opacity:1; color:var(--stamp-red); }
+
+  /* Perforation */
+  .perf{
+    position:relative;
+    border-left:2px dashed var(--line);
+  }
+  .perf::before, .perf::after{
+    content:"";
+    position:absolute; left:-9px;
+    width:18px; height:18px;
+    background:var(--ink);
+    border-radius:50%;
+  }
+  .perf::before{ top:-9px; }
+  .perf::after{ bottom:-9px; }
+
+  /* Stub / status */
+  .t-stub{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:14px;
+  }
+  .stamp-btn{
+    width:100%;
+    height:88px;
+    border-radius:3px;
+    border:2px solid var(--ink-soft);
+    background:transparent;
+    cursor:pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:10.5px;
+    letter-spacing:0.06em;
+    text-transform:uppercase;
+    color:var(--ink-soft);
+    transition:border-color .15s;
+  }
+  .stamp-btn:hover{ border-color:var(--ink); color:var(--ink); }
+  .stamp-mark{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    pointer-events:none;
+  }
+  .stamp-mark svg{
+    transform: rotate(-14deg) scale(0);
+    transition: transform .35s cubic-bezier(.34,1.7,.64,1);
+  }
+  .ticket.met .stamp-mark svg{
+    transform: rotate(-14deg) scale(1);
+  }
+  .ticket.met .stamp-btn{
+    border-color:var(--stamp-red);
+    border-style:solid;
+  }
+  .ticket.met .stamp-label{ opacity:0; }
+
+  .empty{
+    margin-top:26px;
+    text-align:center;
+    color:#B7AF95;
+    font-family:'IBM Plex Mono', monospace;
+    font-size:13px;
+    padding:40px 20px;
+    border:1.5px dashed rgba(241,236,221,0.25);
+    border-radius:4px;
+  }
+
+  .footer-note{
+    text-align:center;
+    color:rgba(241,236,221,0.4);
+    font-family:'IBM Plex Mono', monospace;
+    font-size:11px;
+    margin-top:30px;
+    letter-spacing:0.05em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .ticket, .stamp-mark svg{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="header">
+    <div class="count-badge" id="countBadge"><b>0</b>встреч</div>
+    <div class="eyebrow">Личный планер · дружеские встречи</div>
+    <h1>Встречи с друзьями</h1>
+    <div class="sub">Отмечайте, кого хотите увидеть, когда и где — и штампуйте билет, как только встреча состоится.</div>
+  </div>
+
+  <div class="form-card">
+    <div class="form-title">Новая встреча</div>
+    <div class="form-grid">
+      <div class="field">
+        <label for="fName">Имя друга</label>
+        <input id="fName" type="text" placeholder="Аня">
+      </div>
+      <div class="field">
+        <label for="fDate">Дата</label>
+        <input id="fDate" type="date">
+      </div>
+      <div class="field">
+        <label for="fTime">Время</label>
+        <input id="fTime" type="time">
+      </div>
+      <div class="field full" style="grid-column:auto;">
+        <label for="fPlace">Место встречи</label>
+        <input id="fPlace" type="text" placeholder="Кафе «Шоколадница»">
+      </div>
+      <button class="add-btn" id="addBtn">+ Добавить</button>
+    </div>
+  </div>
+
+  <div class="list" id="list"></div>
+  <div class="empty" id="emptyState" style="display:none;">Пока нет ни одной встречи.<br>Заполните форму выше, чтобы добавить первую.</div>
+
+  <div class="footer-note">данные сохраняются в этом браузере</div>
+</div>
+
+<script>
+let meetups = [];
+let loaded = false;
+
+function fmtDate(d){
+  if(!d) return '—';
+  const [y,m,day] = d.split('-');
+  return `${day}.${m}.${y}`;
+}
+
+function stampSVG(){
+  return `<svg width="86" height="86" viewBox="0 0 86 86">
+    <circle cx="43" cy="43" r="38" fill="none" stroke="#B23A2E" stroke-width="2.5"/>
+    <circle cx="43" cy="43" r="31" fill="none" stroke="#B23A2E" stroke-width="1"/>
+    <text x="43" y="39" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#B23A2E" letter-spacing="0.5">ВСТРЕТИ-</text>
+    <text x="43" y="51" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="9.5" font-weight="600" fill="#B23A2E" letter-spacing="0.5">ЛИСЬ</text>
+  </svg>`;
+}
+
+function render(){
+  const list = document.getElementById('list');
+  const empty = document.getElementById('emptyState');
+  const badge = document.getElementById('countBadge');
+  const metCount = meetups.filter(m => m.met).length;
+  badge.innerHTML = `<b>${metCount}/${meetups.length}</b>встреч`;
+
+  if(meetups.length === 0){
+    list.innerHTML = '';
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+
+  list.innerHTML = meetups.map(m => `
+    <div class="ticket ${m.met ? 'met' : ''}" data-id="${m.id}">
+      <div class="t-info">
+        <button class="del-btn" data-action="del" data-id="${m.id}" title="Удалить">✕</button>
+        <div class="t-name">${escapeHtml(m.name) || 'Без имени'}</div>
+        <div class="t-row"><span class="tag">Когда</span><span class="val">${fmtDate(m.date)}${m.time ? ', ' + m.time : ''}</span></div>
+        <div class="t-row"><span class="tag">Где</span><span class="val">${escapeHtml(m.place) || '—'}</span></div>
+      </div>
+      <div class="t-stub perf">
+        <button class="stamp-btn" data-action="toggle" data-id="${m.id}">
+          <span class="stamp-label">Отметить<br>встречу</span>
+          <span class="stamp-mark">${stampSVG()}</span>
+        </button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function escapeHtml(str){
+  if(!str) return '';
+  return str.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+const STORAGE_KEY = 'friends-meetups';
+
+function saveMeetups(){
+  try{
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(meetups));
+  }catch(e){
+    console.error('Ошибка сохранения:', e);
+  }
+}
+
+function loadMeetups(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    meetups = raw ? JSON.parse(raw) : [];
+  }catch(e){
+    meetups = [];
+  }
+  loaded = true;
+  render();
+}
+
+document.getElementById('addBtn').addEventListener('click', async () => {
+  const name = document.getElementById('fName').value.trim();
+  const date = document.getElementById('fDate').value;
+  const time = document.getElementById('fTime').value;
+  const place = document.getElementById('fPlace').value.trim();
+
+  if(!name){
+    document.getElementById('fName').focus();
+    document.getElementById('fName').style.borderBottomColor = '#B23A2E';
+    return;
+  }
+
+  meetups.unshift({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2,6),
+    name, date, time, place, met: false
+  });
+
+  document.getElementById('fName').value = '';
+  document.getElementById('fDate').value = '';
+  document.getElementById('fTime').value = '';
+  document.getElementById('fPlace').value = '';
+  document.getElementById('fName').style.borderBottomColor = '';
+
+  render();
+  saveMeetups();
+});
+
+document.getElementById('list').addEventListener('click', (e) => {
+  const btn = e.target.closest('button[data-action]');
+  if(!btn) return;
+  const id = btn.dataset.id;
+  const action = btn.dataset.action;
+
+  if(action === 'toggle'){
+    const m = meetups.find(x => x.id === id);
+    if(m) m.met = !m.met;
+  } else if(action === 'del'){
+    meetups = meetups.filter(x => x.id !== id);
+  }
+  render();
+  saveMeetups();
+});
+
+loadMeetups();
+</script>
+</body>
+</html>
